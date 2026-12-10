@@ -1,0 +1,85 @@
+name: Server checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Node.js 24 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh node
+      - name: Vendored SDK artifacts match PROVENANCE.json
+        run: node scripts/verify-vendor.mjs
+      - run: npm ci --ignore-scripts
+      - name: Bundled spec assets match the frozen specification
+        run: npm run check:spec-assets
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: HTTP API tests (92)
+        run: npm run test:api
+      - name: Isolated API consumer (1)
+        run: npm run test:consumer
+      - run: npm run pack:check
+      - run: npm run license:check
+      - run: npm run check:links
+      - run: node --input-type=module -e "import '@volunteer-protocol/api'; console.log('exports ok')"
+      - run: npm audit --audit-level=high
+  online-acceptance:
+    # Real HTTPS in an isolated network namespace: verification 18, lifecycle 16, reference operations 12.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Node.js 24 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh node
+      - run: node scripts/verify-vendor.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: bash scripts/run-online-acceptance.sh
+  reference-deployment:
+    # Pinned image build, image hygiene, and the full Compose quickstart (24 checks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - run: node scripts/verify-vendor.mjs
+      - run: docker build -t tiwizi-reference:0.1.0-synthetic .
+      - run: bash deploy/scripts/image-check.sh tiwizi-reference:0.1.0-synthetic
+      - run: bash deploy/quickstart.sh
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: gitleaks 8.24.3 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh gitleaks
+      - name: Secret scan of the full history
+        run: gitleaks git --redact --exit-code 1

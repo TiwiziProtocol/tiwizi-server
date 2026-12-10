@@ -1,0 +1,25 @@
+{
+  "@context": {
+    "@protected": true,
+    "VolunteerContributionCredential": "urn:volunteer-protocol:v0.1:VolunteerContributionCredential",
+    "contribution": "urn:volunteer-protocol:v0.1:contribution",
+    "activityId": {
+      "@id": "urn:volunteer-protocol:v0.1:activityId",
+      "@type": "@id"
+    },
+    "start": {
+      "@id": "urn:volunteer-protocol:v0.1:start",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
+    "end": {
+      "@id": "urn:volunteer-protocol:v0.1:end",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
+    "approvedMinutes": {
+      "@id": "urn:volunteer-protocol:v0.1:approvedMinutes",
+      "@type": "http://www.w3.org/2001/XMLSchema#integer"
+    },
+    "role": "urn:volunteer-protocol:v0.1:role",
+    "approvalMethod": "urn:volunteer-protocol:v0.1:approvalMethod"
+  }
+}

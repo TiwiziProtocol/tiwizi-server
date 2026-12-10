@@ -1,0 +1,12 @@
+{
+  "name": "api-installed-package-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@volunteer-protocol/api": "file:./volunteer-protocol-api-0.1.0.tgz",
+    "@volunteer-protocol/core": "file:./volunteer-protocol-core-0.1.0.tgz",
+    "@volunteer-protocol/issuer": "file:./volunteer-protocol-issuer-0.1.0.tgz",
+    "@volunteer-protocol/sdk": "file:./volunteer-protocol-sdk-0.1.0.tgz",
+    "@volunteer-protocol/verifier": "file:./volunteer-protocol-verifier-0.1.0.tgz"
+  }
+}

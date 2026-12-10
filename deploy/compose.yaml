@@ -1,0 +1,284 @@
+# Tiwizi reference server v0.1 — synthetic reference deployment (not a production deployment).
+#
+# Default services: an issuer and an independent verifier.
+# Profiles:
+#   setup  synthetic-init (one-shot), issuer-provision, verifier-onboard
+#   tools  client, registry-admin, issuer-admin
+#   dr     issuer-restore and issuer-dr (restoration into separate volumes)
+#
+# Isolation: the issuer's private data/config volumes are mounted only by issuer services; the
+# verifier mounts only its own volumes and the public CA certificate. No image contains keys,
+# tokens, configuration or credential data.
+#
+# Networking: the verifier only resolves issuer documents on public unicast addresses on the
+# default HTTPS port (it rejects private ranges and non-default ports). The isolated, internal-only
+# `protocol` network therefore uses 11.0.0.0/24 as a synthetic stand-in and the issuer listens on
+# 443. Nothing on this network routes outside the host. See DEPLOYMENT_SECURITY.md.
+name: tiwizi-reference
+
+x-image: &image
+  image: tiwizi-reference:0.1.0-synthetic
+  build:
+    context: ..
+    dockerfile: Dockerfile
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp:size=16m,mode=1777
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  init: true
+  stop_grace_period: 20s
+
+services:
+  synthetic-init:
+    profiles: [setup]
+    # Full Node 24 image (pinned) only because it ships openssl; it runs once and exits.
+    image: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
+    user: "0:0"
+    network_mode: none
+    entrypoint: ["sh", "/scripts/synthetic-init.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - issuer-config:/out/issuer-config
+      - issuer-registry:/out/issuer-registry
+      - verifier-config:/out/verifier-config
+      - client-config:/out/client
+      - web-config:/out/web
+
+  issuer-provision:
+    <<: [*image, *hardening]
+    profiles: [setup]
+    network_mode: none
+    command:
+      [
+        "provision",
+        "--config",
+        "/etc/tiwizi/config.json",
+        "--tenant",
+        "tenant-a",
+      ]
+    volumes:
+      - issuer-data:/var/lib/tiwizi
+      - issuer-config:/etc/tiwizi:ro
+      - issuer-registry:/etc/tiwizi-registry:ro
+
+  issuer:
+    <<: [*image, *hardening]
+    command: ["--config", "/etc/tiwizi/config.json"]
+    sysctls:
+      # Lets the unprivileged runtime user bind 443 without any capability.
+      net.ipv4.ip_unprivileged_port_start: "0"
+    volumes:
+      - issuer-data:/var/lib/tiwizi
+      - issuer-config:/etc/tiwizi:ro
+      - issuer-registry:/etc/tiwizi-registry:ro
+    networks:
+      protocol:
+        ipv4_address: 11.0.0.10
+        aliases: [issuer.tiwizi.test]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "/app/packages/api/bin/tiwizi-api.js",
+          "probe",
+          "--config",
+          "/etc/tiwizi/config.json",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  verifier-onboard:
+    <<: [*image, *hardening]
+    profiles: [setup]
+    command:
+      [
+        "trust-issuer",
+        "--config",
+        "/etc/tiwizi/config.json",
+        "--tenant",
+        "verifier-a",
+        "--issuer",
+        "https://issuer.tiwizi.test/issuers/a",
+      ]
+    volumes:
+      - verifier-data:/var/lib/tiwizi
+      - verifier-config:/etc/tiwizi:ro
+    networks: [protocol]
+    depends_on:
+      issuer:
+        condition: service_healthy
+
+  verifier:
+    <<: [*image, *hardening]
+    command: ["--config", "/etc/tiwizi/config.json"]
+    volumes:
+      - verifier-data:/var/lib/tiwizi
+      - verifier-config:/etc/tiwizi:ro
+    networks:
+      protocol:
+        ipv4_address: 11.0.0.20
+        aliases: [verifier.tiwizi.test]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "/app/packages/api/bin/tiwizi-api.js",
+          "probe",
+          "--config",
+          "/etc/tiwizi/config.json",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Optional web verifier (profile `web`): a separate image and process with its own identity and its
+  # own volume holding ONLY the verifier-scoped token and the public CA certificate. It mounts no
+  # issuer volume and no issuer credentials, and reaches the independent verifier over HTTPS.
+  web-verifier:
+    image: tiwizi-web-verifier:0.1.0-synthetic
+    build:
+      # The web verifier lives in TiwiziProtocol/tiwizi-verifier. Default: a sibling checkout next to
+      # this repository; override with TIWIZI_WEB_VERIFIER_CONTEXT (absolute or relative to deploy/).
+      context: ${TIWIZI_WEB_VERIFIER_CONTEXT:-../../tiwizi-verifier}
+      dockerfile: Dockerfile
+    profiles: [web]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    stop_grace_period: 10s
+    environment:
+      TIWIZI_VERIFIER_API_URL: https://verifier.tiwizi.test:8443
+      TIWIZI_VERIFIER_API_TOKEN_FILE: /etc/tiwizi-web/verifier-token
+      NODE_EXTRA_CA_CERTS: /etc/tiwizi-web/ca.pem
+      TIWIZI_WEB_RATE_LIMIT_PER_MINUTE: "60"
+    volumes:
+      - web-config:/etc/tiwizi-web:ro
+    networks:
+      - protocol
+      - web-edge
+    ports:
+      # Loopback only. Put a TLS-terminating reverse proxy in front for anything beyond local use.
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      verifier:
+        condition: service_healthy
+
+  client:
+    <<: [*image, *hardening]
+    profiles: [tools]
+    entrypoint: ["node", "/app/deploy/client/tiwizi-client.mjs"]
+    working_dir: /var/lib/tiwizi-client
+    environment:
+      TIWIZI_CA: /etc/tiwizi-client/ca.pem
+      TIWIZI_ISSUER_API: https://issuer.tiwizi.test
+      TIWIZI_VERIFIER_API: https://verifier.tiwizi.test:8443
+      TIWIZI_ISSUER_TOKEN_FILE: /etc/tiwizi-client/issuer-token
+      TIWIZI_VERIFIER_TOKEN_FILE: /etc/tiwizi-client/verifier-token
+      TIWIZI_SUBJECT: urn:uuid:7d2f8a3c-4b1e-4c6a-9f0d-3e5b2a1c8d47
+    volumes:
+      - client-config:/etc/tiwizi-client:ro
+      - client-work:/var/lib/tiwizi-client
+      - ./examples:/examples:ro
+    networks: [protocol]
+
+  registry-admin:
+    <<: [*image, *hardening]
+    profiles: [tools]
+    network_mode: none
+    entrypoint: ["node", "/app/deploy/client/tiwizi-client.mjs"]
+    volumes:
+      - issuer-registry:/etc/tiwizi-registry
+      - ./examples:/examples:ro
+
+  registry-admin-dr:
+    <<: [*image, *hardening]
+    profiles: [dr]
+    network_mode: none
+    entrypoint: ["node", "/app/deploy/client/tiwizi-client.mjs"]
+    volumes:
+      - issuer-registry-dr:/etc/tiwizi-registry
+      - ./examples:/examples:ro
+
+  issuer-admin:
+    <<: [*image, *hardening]
+    profiles: [tools]
+    network_mode: none
+    # Backup and refresh take the issuer's exclusive writer lock: stop `issuer` first.
+    volumes:
+      - issuer-data:/var/lib/tiwizi
+      - issuer-config:/etc/tiwizi:ro
+      - issuer-registry:/etc/tiwizi-registry:ro
+      - issuer-backups:/var/backups/tiwizi
+
+  issuer-restore:
+    <<: [*image, *hardening]
+    profiles: [dr]
+    network_mode: none
+    volumes:
+      - issuer-data-dr:/var/lib/tiwizi
+      - issuer-config:/etc/tiwizi:ro
+      - issuer-registry-dr:/etc/tiwizi-registry
+      - issuer-backups:/var/backups/tiwizi:ro
+
+  issuer-dr:
+    <<: [*image, *hardening]
+    profiles: [dr]
+    command: ["--config", "/etc/tiwizi/config.json"]
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    volumes:
+      - issuer-data-dr:/var/lib/tiwizi
+      - issuer-config:/etc/tiwizi:ro
+      - issuer-registry-dr:/etc/tiwizi-registry:ro
+    networks:
+      protocol:
+        ipv4_address: 11.0.0.10
+        aliases: [issuer.tiwizi.test]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "/app/packages/api/bin/tiwizi-api.js",
+          "probe",
+          "--config",
+          "/etc/tiwizi/config.json",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+networks:
+  web-edge: {}
+  protocol:
+    internal: true
+    ipam:
+      config:
+        - subnet: 11.0.0.0/24
+
+volumes:
+  issuer-data:
+  issuer-config:
+  issuer-registry:
+  issuer-backups:
+  issuer-data-dr:
+  issuer-registry-dr:
+  verifier-data:
+  verifier-config:
+  client-config:
+  client-work:
+  web-config:

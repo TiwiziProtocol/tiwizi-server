@@ -1,0 +1,14 @@
+{
+  "repository": "TiwiziProtocol/tiwizi-spec",
+  "commit": "c3280c2e39cc82fb5baab5f159a76b8fbd5ce1a7",
+  "files": {
+    "v0.1/contexts/contribution.jsonld": {
+      "sha256": "360cc2dee753f234be3866edfbd4e2aabad74c918a334af11628e7801b2beb86",
+      "copies": ["packages/api/src/resources/contribution.jsonld"]
+    },
+    "v0.1/schemas/credential.schema.json": {
+      "sha256": "575c5d9b746f761054bf422b3b6b74004a6ea5c40212782678f8b298a1cc73fd",
+      "copies": ["packages/api/src/resources/credential.schema.json"]
+    }
+  }
+}

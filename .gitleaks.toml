@@ -1,0 +1,7 @@
+# Extends the built-in rules. No path exceptions: this repository holds no identified synthetic key
+# fixtures. (The two documented exceptions of the original configuration apply only to
+# tiwizi-conformance, which holds the portable-vector test seeds and the W3C Appendix B examples.)
+title = "Tiwizi gitleaks configuration"
+
+[extend]
+useDefault = true

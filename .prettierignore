@@ -1,0 +1,6 @@
+node_modules/**
+dist/**
+package-lock.json
+consumer/package-lock.json
+packages/api/tests/fixtures/installed-package-lock.json
+vendor/**

@@ -1,0 +1,26 @@
+# Build context: sources and the lockfile only. Never send local state, keys or tokens.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.github
+.tiwizi
+.tiwizi-demo
+deploy/.local
+deploy/**/*.pem
+deploy/**/*.key
+deploy/**/tokens*
+**/.env*
+**/*.sqlite
+**/*.sqlite-*
+**/signing-key.json
+target
+coverage
+docs
+spec
+conformance
+consumer
+examples
+tests
+packages/*/tests
+*.md

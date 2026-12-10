@@ -1,0 +1,11 @@
+version = 1
+SPDX-PackageName = "Tiwizi Protocol"
+SPDX-PackageSupplier = "Jawad Benhammou"
+SPDX-PackageDownloadLocation = "https://github.com/TiwiziProtocol"
+
+# Default for every file not matched by a later annotation (later annotations take precedence).
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Jawad Benhammou"
+SPDX-License-Identifier = "Apache-2.0"

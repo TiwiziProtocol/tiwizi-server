@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "role": "verifier",
+  "listen": {
+    "host": "0.0.0.0",
+    "port": 8443,
+    "tls": {
+      "certificatePath": "/etc/tiwizi/tls-cert.pem",
+      "keyPath": "/etc/tiwizi/tls-key.pem"
+    }
+  },
+  "requestTimeoutMs": 15000,
+  "apiKeys": [
+    {
+      "id": "verifier",
+      "sha256": "REPLACE_WITH_SHA256_HEX_OF_VERIFIER_TOKEN",
+      "tenantId": "verifier-a",
+      "principalId": "verifier",
+      "permissions": ["credentials:verify"]
+    }
+  ],
+  "verifier": {
+    "tenants": [
+      {
+        "tenantId": "verifier-a",
+        "policyId": "example-policy",
+        "issuers": [
+          {
+            "issuer": "https://issuer.tiwizi.test/issuers/a",
+            "historyPath": "/var/lib/tiwizi/trusted-issuer-a.sqlite",
+            "allowedUrls": [
+              "https://issuer.tiwizi.test/issuers/a",
+              "https://issuer.tiwizi.test/status/a"
+            ]
+          }
+        ],
+        "allowedOrigins": ["https://issuer.tiwizi.test"],
+        "trustedCertificateAuthoritiesPath": "/etc/tiwizi/trusted-ca.pem",
+        "rollbackDirectory": "/var/lib/tiwizi",
+        "maxStatusAgeMs": 3600000
+      }
+    ]
+  }
+}

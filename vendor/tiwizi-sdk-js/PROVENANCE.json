@@ -1,0 +1,43 @@
+{
+  "source": {
+    "repository": "TiwiziProtocol/tiwizi-sdk-js",
+    "commit": "1a6c2b1220af9f15d7661599fcbd036008816c86",
+    "tree": "c1675186e8c8dc71bbcb91ffd42471bdcc6dddfc",
+    "modified": false
+  },
+  "toolchain": {
+    "node": "v24.24.0",
+    "npm": "11.21.3"
+  },
+  "build": "npm ci --ignore-scripts && npm run build && node scripts/build-artifacts.mjs",
+  "artifacts": [
+    {
+      "file": "volunteer-protocol-core-0.1.0.tgz",
+      "sha256": "1fe26dd63152e69cf4c75c61be00a6d7ac0f3fada4dad6eea2e2fcad73540a90",
+      "integrity": "sha512-YZ1tX6a6SclGWiu2t/ENazRtsfKSt40UdJ/BryhEbZSm7yvuEIhdP7XOs0cnwD1/Zg7cLh5oAdd0il+ureHdZQ==",
+      "contentDigest": "2d1b475b6927965cc3ef70fe11715a9916b88d5cc32ae7cec06548bc691feecf",
+      "files": 15
+    },
+    {
+      "file": "volunteer-protocol-issuer-0.1.0.tgz",
+      "sha256": "ce33e23e134709de0f7ddcadabc2a0c6c8459671810f36fada44456d3da05f90",
+      "integrity": "sha512-f24d6Bc0jbkFTv4KN6p6jIxBZYivTDPtyvVqS4jI1fGMbw7BBbyYYSsJkzyiUjvldODNU3/MB9cADMJCHqrxNQ==",
+      "contentDigest": "860e62baa30de0f9dc95d6a3d4b3b964d43f6166af9ebb938d981ff80d3e3154",
+      "files": 19
+    },
+    {
+      "file": "volunteer-protocol-sdk-0.1.0.tgz",
+      "sha256": "f6ec8e60ae26274b7d25086478b01bf3af43e7989e04faa43e39897735aec3c2",
+      "integrity": "sha512-OLFAZeF1H4sPHkC/B2mWxlUJ+zxH3n6J4Us6g2888cumbZgVvcRbiDjW6dBre1SpXIuNp2SgvBwEoITYbrDmLA==",
+      "contentDigest": "2c5bee0f39cc417793ec9ff64e688daa3fc35001835c8507b3e71743aba3df0a",
+      "files": 8
+    },
+    {
+      "file": "volunteer-protocol-verifier-0.1.0.tgz",
+      "sha256": "d63d7e73e7ea22a8100a67078107cbbf71aa48c0e27d7e4d25f31c97ae12356f",
+      "integrity": "sha512-Gu6zjwcjVbItl94X//MOlI/2CJo8r6Lzw6IyxAOfGSoMiR/Eb+fs+DDRi6ViamzVi48pVoxSBjI1NHYL8/lLMw==",
+      "contentDigest": "fb58822b24839fc295329cf14ba2554dedcb89b4afe1bb45c37eeb468d0e1e3d",
+      "files": 47
+    }
+  ]
+}

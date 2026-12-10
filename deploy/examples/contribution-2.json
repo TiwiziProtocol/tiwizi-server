@@ -1,0 +1,8 @@
+{
+  "activityId": "urn:uuid:5a0b6f1e-1c5d-4f9b-9c4e-0b7f3d2a1e11",
+  "start": "2026-11-21T09:00:00Z",
+  "end": "2026-11-21T11:00:00Z",
+  "approvedMinutes": 120,
+  "role": "Volunteer",
+  "approvalMethod": "manual_review"
+}

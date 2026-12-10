@@ -1,0 +1,18 @@
+Tiwizi Protocol — tiwizi-server
+Copyright 2026 Jawad Benhammou
+
+Licensed under the Apache License 2.0 (Apache-2.0), see LICENSE. Path-level licensing is declared with SPDX identifiers in REUSE.toml.
+
+This repository is part of Tiwizi Protocol (ⵜⵉⵡⵉⵣⵉ), https://github.com/TiwiziProtocol. It was published as
+a clean snapshot of work developed in the project's private development repository (source commit
+d174bb56089ff102783b912cf54e697c0190cf6a). Former working name: OpenVolunteer.
+
+AI-assisted development: parts of this work were written with the assistance of AI coding tools (OpenAI
+Codex, Anthropic Claude and GitHub Copilot), as recorded in the development history through commit authorship
+and Co-Authored-By trailers.
+
+Trademarks: these licences do not grant rights in the names "Tiwizi Protocol", "Tiwizi" or ⵜⵉⵡⵉⵣⵉ, or in any
+logo or brand asset. See the trademark policy: https://github.com/TiwiziProtocol/governance/blob/main/policies/TRADEMARK_POLICY.md
+
+Third-party material keeps its own licence and is not relicensed. Third-party components, their licences and
+attributions are listed in THIRD_PARTY_NOTICES.md.
